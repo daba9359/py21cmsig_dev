@@ -1,0 +1,65 @@
+{
+    "description": "Legacy fiducial optical-depth diagnostic using an extended physical integration domain",
+    "python": "3.12.16 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 20:21:38) [GCC 14.3.0]",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "camb": "2.0.5",
+    "initial_frequency_MHz": 1.0,
+    "initial_redshift": 1419.4,
+    "cosmology": {
+        "H0": 67.49,
+        "omega_m_h2": 0.143,
+        "omega_b_h2": 0.02237,
+        "Omega_r": 8.600000001024455e-05,
+        "Y_He": 0.2454,
+        "T_CMB0": 2.725
+    },
+    "accuracy_requirement_mK": 0.001,
+    "n_repeats": 10,
+    "profiles": {
+        "Fast": {
+            "rtol": 1e-05,
+            "atol": 1e-06,
+            "dz": 10.0,
+            "maximum_error_mK": 0.00034763140862627273,
+            "rms_error_mK": 7.469961933570265e-05,
+            "maximum_Tk_error_K": 0.00173854095214665,
+            "median_runtime_s": 0.08132520999970438,
+            "runtime_std_s": 0.014516742802115042,
+            "passed": true
+        },
+        "Standard": {
+            "rtol": 1e-06,
+            "atol": 1e-07,
+            "dz": 5.0,
+            "maximum_error_mK": 3.1642018057803645e-05,
+            "rms_error_mK": 6.717864148878459e-06,
+            "maximum_Tk_error_K": 0.00017178452515054232,
+            "median_runtime_s": 0.12456520150044526,
+            "runtime_std_s": 0.054029227145449873,
+            "passed": true
+        },
+        "High": {
+            "rtol": 1e-08,
+            "atol": 1e-09,
+            "dz": 1.0,
+            "maximum_error_mK": 3.327426461533639e-07,
+            "rms_error_mK": 6.17205354413358e-08,
+            "maximum_Tk_error_K": 2.97554288408719e-06,
+            "median_runtime_s": 0.33024707900040084,
+            "runtime_std_s": 0.09024006918268146,
+            "passed": true
+        },
+        "Reference": {
+            "rtol": 1e-10,
+            "atol": 1e-11,
+            "dz": 0.05,
+            "maximum_error_mK": 0.0,
+            "rms_error_mK": 0.0,
+            "maximum_Tk_error_K": 0.0,
+            "median_runtime_s": 0.5358256355002595,
+            "runtime_std_s": 0.050594089145573624,
+            "passed": true
+        }
+    }
+}
