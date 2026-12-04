@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "py21cmsig"
+version = "0.1.0.dev0"
+description = "Global 21-cm cosmological signal modeling"
+readme = "README.md"
+requires-python = ">=3.12"
+
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.15",
+    "camb",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+storage = ["h5py"]
+progress = ["tqdm"]
+
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "astropy",
+    "matplotlib",
+    "h5py",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
