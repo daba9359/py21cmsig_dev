@@ -1,0 +1,85 @@
+{
+    "py21cmsig_version": "0.1.0.dev0",
+    "A10_s_inverse": 2.8843e-15,
+    "A10_reference": "Wiese & Fuhr (2009), Table 11, page 593",
+    "A10_reference_DOI": "10.1063/1.3077727",
+    "cosmology": {
+        "H0": 67.49,
+        "omega_m_h2": 0.143,
+        "omega_b_h2": 0.02237,
+        "N_eff": 3.044,
+        "Omega_k": 0.0,
+        "Y_He": 0.2454,
+        "T_CMB0": 2.725,
+        "A_s": 2.099e-09,
+        "n_s": 0.9649
+    },
+    "solver_configuration": {
+        "initial_frequency": 1.0,
+        "method": "Radau",
+        "rtol": 1e-10,
+        "atol": 1e-11,
+        "ionization_dz": 0.05
+    },
+    "spin_configuration": {
+        "radiative_feedback": "self_consistent",
+        "spin_solver": "auto",
+        "rtol": 1e-12,
+        "atol": 1e-10,
+        "max_iterations": 100
+    },
+    "radiative_transfer": "direct",
+    "frequency_units": "MHz",
+    "brightness_units": "mK",
+    "temperature_units": "K",
+    "signal_comparison": {
+        "Original py21cmsig": {
+            "trough_MHz": 16.3,
+            "trough_redshift": 86.14145716380368,
+            "trough_mK": -39.49583340668189,
+            "max_CAMB_difference_mK": 0.49591229159594263,
+            "RMS_CAMB_difference_mK": 0.2609763431573462
+        },
+        "Historical A10 + feedback": {
+            "trough_MHz": 16.35,
+            "trough_redshift": 85.87496952721712,
+            "trough_mK": -39.80108604908061,
+            "max_CAMB_difference_mK": 0.18499033291831068,
+            "RMS_CAMB_difference_mK": 0.08396933242221274
+        },
+        "NIST A10 + feedback": {
+            "trough_MHz": 16.3,
+            "trough_redshift": 86.14145716380368,
+            "trough_mK": -40.10218122009315,
+            "max_CAMB_difference_mK": 0.1784095209715204,
+            "RMS_CAMB_difference_mK": 0.09116257281802068
+        },
+        "Native CAMB": {
+            "trough_MHz": 16.25,
+            "trough_redshift": 86.40958472430769,
+            "trough_mK": -39.98,
+            "max_CAMB_difference_mK": 0.0,
+            "RMS_CAMB_difference_mK": 0.0
+        }
+    },
+    "precision_errors": {
+        "fast": {
+            "maximum_error_uK": 0.3172262005151083,
+            "RMS_error_uK": 0.0725467948716903
+        },
+        "standard": {
+            "maximum_error_uK": 0.03243740035330234,
+            "RMS_error_uK": 0.006629061660567116
+        },
+        "high": {
+            "maximum_error_uK": 0.0004400311566232773,
+            "RMS_error_uK": 6.385054257843388e-05
+        }
+    },
+    "Newton_Brent_error_nK": 0.0001539763871960531,
+    "production_coupling_runtime_ms": {
+        "none": 0.4971153966713852,
+        "first_order": 0.5215986333253871,
+        "self_consistent": 0.6934470300135823
+    }
+}

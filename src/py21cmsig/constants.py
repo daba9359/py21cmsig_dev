@@ -26,7 +26,52 @@ SIGMA_THOMSON = 6.6524587051e-25
 # Hydrogen 21-cm transition
 NU_21_HZ = 1.42040575177e9
 NU_21_MHZ = NU_21_HZ / 1e6
-A_10 = 2.85e-15
+# =========================================================
+# Hydrogen hyperfine spontaneous emission coefficient
+# =========================================================
+#
+# Einstein A coefficient for the magnetic dipole (M1)
+# transition from the F=1 triplet ground state to the
+# F=0 singlet ground state of neutral hydrogen.
+#
+# Units: s^-1
+#
+# Adopted reference:
+#
+# Wiese, W. L. & Fuhr, J. R. (2009),
+# "Accurate Atomic Transition Probabilities for Hydrogen,
+# Helium, and Lithium",
+# Journal of Physical and Chemical Reference Data,
+# 38, 565.
+#
+# Table 11, page 593.
+# DOI: 10.1063/1.3077727
+# https://doi.org/10.1063/1.3077727
+#
+# The recommended transition probability accounts for
+# corrections associated with the electron anomalous
+# magnetic moment and the proton magnetic moment.
+#
+# Leading-order magnetic dipole expression in Gaussian CGS:
+#
+# A10 = 64*pi^4*nu_21^3*(abs(mu_e)+mu_p)^2 /
+#       (3*h*c^3)
+#
+# An independent calculation using modern free-particle
+# magnetic moments gives 2.8842823e-15 s^-1, agreeing
+# with the published value to approximately 6 ppm.
+#
+# Historical values for comparison:
+#
+# Field (1958): 2.850e-15 s^-1
+# CAMB:         2.869e-15 s^-1
+#
+# The adopted coefficient is based on the recommended
+# atomic transition probability, not on fitting or
+# calibrating the cosmological 21-cm signal.
+# =========================================================
+
+A_10 = 2.8843e-15
 
 T_STAR = H_PLANCK * NU_21_HZ / K_B
 LAMBDA_21_CM = C_LIGHT / NU_21_HZ
