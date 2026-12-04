@@ -43,3 +43,37 @@ __all__ = [
     "clear_thermal_cache",
     "thermal_cache_info",
 ]
+
+
+from .coupling import (
+    CollisionRates,
+    CollisionTemperatureError,
+    CollisionalCoupling,
+    CouplingResult,
+    spin_temperature,
+)
+
+__all__ += [
+    "CollisionRates",
+    "CollisionTemperatureError",
+    "CollisionalCoupling",
+    "CouplingResult",
+    "spin_temperature",
+]
+
+
+from .radiative_transfer import (
+    optical_depth,
+    effective_optical_depth,
+    brightness_from_tau,
+    RadiativeTransfer,
+    RadiativeTransferResult,
+)
+
+__all__ += [
+    "optical_depth",
+    "effective_optical_depth",
+    "brightness_from_tau",
+    "RadiativeTransfer",
+    "RadiativeTransferResult",
+]
