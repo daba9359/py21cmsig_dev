@@ -1,0 +1,32 @@
+{
+    "CAMB_version": "2.0.5",
+    "py21cmsig_version": "0.1.0.dev0",
+    "cosmology": {
+        "H0": 67.49,
+        "omega_m_h2": 0.143,
+        "omega_b_h2": 0.02237,
+        "N_eff": 3.044,
+        "Omega_k": 0.0,
+        "Y_He": 0.2454,
+        "T_CMB0": 2.725,
+        "A_s": 2.099e-09,
+        "n_s": 0.9649
+    },
+    "solver_configuration": {
+        "initial_frequency": 1.0,
+        "method": "Radau",
+        "rtol": 1e-10,
+        "atol": 1e-11,
+        "ionization_dz": 0.05
+    },
+    "CAMB_reionization": false,
+    "CAMB_WantCls": true,
+    "CAMB_source": "Native Thermo_Init diagnostic",
+    "CAMB_optical_depth_rounded": true,
+    "CAMB_spin_temperature_reconstructed": true,
+    "frequency_units": "MHz",
+    "brightness_units": "mK",
+    "temperature_units": "K",
+    "maximum_difference_mK": 0.49591229159594263,
+    "rms_difference_mK": 0.2609763431573462
+}

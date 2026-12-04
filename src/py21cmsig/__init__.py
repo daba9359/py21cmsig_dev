@@ -77,3 +77,20 @@ __all__ += [
     "RadiativeTransfer",
     "RadiativeTransferResult",
 ]
+
+
+from .spin_solver import (
+    SpinSolverConfig,
+    SpinEquilibriumResult,
+    SpinConvergenceError,
+    escape_probability,
+    solve_spin_equilibrium,
+)
+
+__all__ += [
+    "SpinSolverConfig",
+    "SpinEquilibriumResult",
+    "SpinConvergenceError",
+    "escape_probability",
+    "solve_spin_equilibrium",
+]

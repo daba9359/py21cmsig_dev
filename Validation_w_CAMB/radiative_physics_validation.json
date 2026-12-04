@@ -1,0 +1,104 @@
+{
+    "A10_values": {
+        "Historical": 2.85e-15,
+        "CAMB": 2.869e-15,
+        "Modern Bohr magneton": 2.8688805388759885e-15,
+        "Electron + proton moments": 2.8842822813655533e-15
+    },
+    "experiments": {
+        "Baseline": {
+            "A10": 2.85e-15,
+            "feedback": "none",
+            "trough_mK": -39.49583340668189,
+            "trough_MHz": 16.3,
+            "max_baseline_difference_mK": 0.0,
+            "max_CAMB_difference_mK": 0.49591229159595684,
+            "RMS_CAMB_difference_mK": 0.26097634315734564,
+            "runtime_ms": 0.12233100278535858
+        },
+        "First-order feedback": {
+            "A10": 2.85e-15,
+            "feedback": "first_order",
+            "trough_mK": -39.80312935684539,
+            "trough_MHz": 16.35,
+            "max_baseline_difference_mK": 0.3785004161714909,
+            "max_CAMB_difference_mK": 0.1828691807751781,
+            "RMS_CAMB_difference_mK": 0.08313612206733483,
+            "runtime_ms": 0.19506199896568432
+        },
+        "Self-consistent feedback": {
+            "A10": 2.85e-15,
+            "feedback": "self_consistent",
+            "trough_mK": -39.80108604908216,
+            "trough_MHz": 16.35,
+            "max_baseline_difference_mK": 0.3776452850976497,
+            "max_CAMB_difference_mK": 0.18499033291790568,
+            "RMS_CAMB_difference_mK": 0.0839693324220998,
+            "runtime_ms": 41.67189299914753
+        },
+        "CAMB A10": {
+            "A10": 2.869e-15,
+            "feedback": "none",
+            "trough_mK": -39.65933990769695,
+            "trough_MHz": 16.25,
+            "max_baseline_difference_mK": 0.1852103636391078,
+            "max_CAMB_difference_mK": 0.3494089222663348,
+            "RMS_CAMB_difference_mK": 0.18669789025373412,
+            "runtime_ms": 0.1927459961734712
+        },
+        "Modern Bohr magneton A10": {
+            "A10": 2.8688805388759885e-15,
+            "feedback": "none",
+            "trough_mK": -39.65831385846548,
+            "trough_MHz": 16.25,
+            "max_baseline_difference_mK": 0.184047741674064,
+            "max_CAMB_difference_mK": 0.3503145574799049,
+            "RMS_CAMB_difference_mK": 0.1871172687770539,
+            "runtime_ms": 0.06906199996592477
+        },
+        "Corrected magnetic moment A10": {
+            "A10": 2.8842822813655533e-15,
+            "feedback": "none",
+            "trough_mK": -39.79032686360652,
+            "trough_MHz": 16.25,
+            "max_baseline_difference_mK": 0.3337479393216043,
+            "max_CAMB_difference_mK": 0.2715289376934251,
+            "RMS_CAMB_difference_mK": 0.1421925747167823,
+            "runtime_ms": 0.056365999625995755
+        },
+        "CAMB A10 + feedback": {
+            "A10": 2.869e-15,
+            "feedback": "self_consistent",
+            "trough_mK": -39.96796286591064,
+            "trough_MHz": 16.35,
+            "max_baseline_difference_mK": 0.4981172229990065,
+            "max_CAMB_difference_mK": 0.055786631271580234,
+            "RMS_CAMB_difference_mK": 0.028449950350026728,
+            "runtime_ms": 32.77748799882829
+        },
+        "Modern Bohr A10 + feedback": {
+            "A10": 2.8688805388759885e-15,
+            "feedback": "self_consistent",
+            "trough_mK": -39.966916191544065,
+            "trough_MHz": 16.35,
+            "max_baseline_difference_mK": 0.49728144204649993,
+            "max_CAMB_difference_mK": 0.055255645631426376,
+            "RMS_CAMB_difference_mK": 0.028189164852146977,
+            "runtime_ms": 37.55266499501886
+        },
+        "Corrected A10 + feedback": {
+            "A10": 2.8842822813655533e-15,
+            "feedback": "self_consistent",
+            "trough_mK": -40.102026084882056,
+            "trough_MHz": 16.3,
+            "max_baseline_difference_mK": 0.6128553516666742,
+            "max_CAMB_difference_mK": 0.17823516846740972,
+            "RMS_CAMB_difference_mK": 0.09107968937408033,
+            "runtime_ms": 32.6659530037432
+        }
+    },
+    "frequency_units": "MHz",
+    "brightness_units": "mK",
+    "temperature_units": "K",
+    "CAMB_reference": "Previously extracted native CAMB diagnostic"
+}

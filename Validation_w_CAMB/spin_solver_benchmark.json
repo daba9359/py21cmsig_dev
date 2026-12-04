@@ -1,0 +1,73 @@
+{
+    "frequency_samples": 971,
+    "rtol": 1e-12,
+    "atol_K": 1e-10,
+    "target_error_K": 1e-09,
+    "fiducial_results": {
+        "No feedback": {
+            "iterations": 0,
+            "timing": {
+                "median_ms": 0.023139602009905502,
+                "minimum_ms": 0.020973671998945065,
+                "maximum_ms": 0.03172250599891413
+            },
+            "max_error_K": 0.0003776452850976497,
+            "max_Ts_error_K": 0.44603884167028696
+        },
+        "First order": {
+            "iterations": 1,
+            "timing": {
+                "median_ms": 0.03725460600981023,
+                "minimum_ms": 0.029599843997857533,
+                "maximum_ms": 0.04850915799033828
+            },
+            "max_error_K": 2.122563111037201e-06,
+            "max_Ts_error_K": 0.00327606604409425
+        },
+        "Brent reference": {
+            "iterations": null,
+            "timing": {
+                "median_ms": 11.680227400211152,
+                "minimum_ms": 9.947634400305105,
+                "maximum_ms": 15.164205800101627
+            },
+            "max_error_K": 0.0,
+            "max_Ts_error_K": 0.0
+        },
+        "Fixed point": {
+            "iterations": 5,
+            "timing": {
+                "median_ms": 0.1809912360040471,
+                "minimum_ms": 0.1542273240047507,
+                "maximum_ms": 0.26167850800266024
+            },
+            "max_error_K": 4.163336342344337e-16,
+            "max_Ts_error_K": 3.637978807091713e-12
+        },
+        "Newton": {
+            "iterations": 2,
+            "timing": {
+                "median_ms": 0.21860186199774034,
+                "minimum_ms": 0.2018224600033136,
+                "maximum_ms": 0.26209239999298006
+            },
+            "max_error_K": 1.5748687076655443e-13,
+            "max_Ts_error_K": 6.583604772458784e-10
+        }
+    },
+    "stress_test_results": {
+        "Fixed point": {
+            "converged": false,
+            "error": "Fixed-point solver failed to converge."
+        },
+        "Newton": {
+            "converged": true,
+            "iterations": 7,
+            "max_relative_error": 9.990630545075874e-11,
+            "max_absolute_error_K": 9.498762665316463e-09,
+            "max_equilibrium_residual_K": 9.498762665316463e-09,
+            "physical_bounds": true,
+            "passed": true
+        }
+    }
+}

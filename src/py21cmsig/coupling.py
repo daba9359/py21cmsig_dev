@@ -24,6 +24,18 @@ from .collision_data import COLLISION_TABLES
 # Scientific domain exceptions
 # =========================================================
 
+
+from dataclasses import replace
+
+from .radiative_transfer import optical_depth
+
+from .spin_solver import (
+    SpinSolverConfig,
+    SpinEquilibriumResult,
+    solve_spin_equilibrium,
+)
+
+
 class CollisionTemperatureError(ValueError):
     """Temperature outside a published collision table."""
 
@@ -340,6 +352,21 @@ class CouplingResult:
 
     T_s: np.ndarray
 
+
+    # Numerical spin equilibrium and radiative diagnostics.
+    # None is retained for the internal uncorrected result.
+
+    spin_equilibrium: SpinEquilibriumResult | None = None
+
+    @property
+    def x_rad(self):
+        """Effective radiative coupling coefficient."""
+
+        if self.spin_equilibrium is None:
+            return np.ones_like(self.T_s)
+
+        return self.spin_equilibrium.x_rad
+
     @property
     def C10_total(self):
 
@@ -380,7 +407,17 @@ class CollisionalCoupling:
 
     include_protons: bool = True
 
-    def evaluate(
+
+    # Physical feedback and numerical spin-solver settings.
+    #
+    # The default is self-consistent feedback with vectorized
+    # Newton iteration and automatic Brent fallback.
+    #
+    # See SpinSolverConfig for full option descriptions.
+
+    spin_config: SpinSolverConfig = SpinSolverConfig()
+
+    def _evaluate_uncorrected(
         self,
         redshift,
         T_k,
@@ -522,4 +559,123 @@ class CollisionalCoupling:
             x_c_pH=x_c_pH,
             x_alpha=x_alpha,
             T_s=T_s
+        )
+
+
+    def evaluate(
+        self,
+        redshift,
+        T_k,
+        T_radio,
+        x_e,
+        x_HII,
+        x_alpha=0.0,
+        T_color=None,
+    ):
+        """Evaluate collision rates and spin equilibrium.
+
+        The individual collision coefficients and coupling
+        contributions are calculated using the original
+        validated atomic physics implementation.
+
+        Spin equilibrium is subsequently evaluated according
+        to the selected SpinSolverConfig.
+
+        Default physical treatment:
+            Self-consistent finite optical-depth feedback.
+
+        Default numerical method:
+            Safeguarded vectorized Newton iteration with
+            automatic Brent fallback.
+
+        References
+        ----------
+        Fialkov & Barkana (2019), MNRAS, 486, 1763-1773,
+        Equations (3)-(4).
+
+        DOI: 10.1093/mnras/stz873
+        arXiv:1902.02438
+
+        Reis, Fialkov & Barkana (2021),
+        MNRAS, 506, 5479-5493.
+        arXiv:2101.01777
+
+        See SpinSolverConfig for all physical and numerical
+        options, including their assumptions and limitations.
+
+        The feedback modifies spin equilibrium only.
+        Radiative energy transfer into the gas is not
+        included in this calculation.
+        """
+
+        if T_color is None:
+            T_color = T_k
+
+        # Include color temperature in the initial broadcasting
+        # operation so all result arrays have compatible shapes.
+
+        (
+            redshift,
+            T_k,
+            T_radio,
+            x_e,
+            x_HII,
+            x_alpha,
+            T_color,
+        ) = np.broadcast_arrays(
+            np.asarray(redshift, dtype=float),
+            np.asarray(T_k, dtype=float),
+            np.asarray(T_radio, dtype=float),
+            np.asarray(x_e, dtype=float),
+            np.asarray(x_HII, dtype=float),
+            np.asarray(x_alpha, dtype=float),
+            np.asarray(T_color, dtype=float),
+        )
+
+        # Reuse the validated atomic collision calculations.
+
+        original = self._evaluate_uncorrected(
+            redshift=redshift,
+            T_k=T_k,
+            T_radio=T_radio,
+            x_e=x_e,
+            x_HII=x_HII,
+            x_alpha=x_alpha,
+            T_color=T_color,
+        )
+
+        # Optical-depth normalization:
+        #
+        # D = tau_21 * Ts
+        #
+        # Use the direct physical optical-depth calculation
+        # evaluated at Ts = 1 K to obtain its numerical
+        # normalization in Kelvin.
+        #
+        # This guarantees consistency between the spin
+        # equilibrium and radiative transfer modules.
+        #
+        # The physical neutral hydrogen fraction is retained.
+
+        D = optical_depth(
+            redshift=redshift,
+            T_s=np.ones_like(redshift),
+            x_HI=1.0 - x_HII,
+            cosmology=self.cosmology,
+        )
+
+        equilibrium = solve_spin_equilibrium(
+            T_k=T_k,
+            T_radio=T_radio,
+            x_c=original.x_c,
+            D=D,
+            x_alpha=x_alpha,
+            T_color=T_color,
+            config=self.spin_config,
+        )
+
+        return replace(
+            original,
+            T_s=equilibrium.T_s,
+            spin_equilibrium=equilibrium,
         )
