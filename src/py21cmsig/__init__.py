@@ -94,3 +94,10 @@ __all__ += [
     "escape_probability",
     "solve_spin_equilibrium",
 ]
+
+
+from .results import SignalResult
+
+__all__ += [
+    "SignalResult",
+]

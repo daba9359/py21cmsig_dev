@@ -1,0 +1,499 @@
+"""Tests for immutable scientific result containers."""
+
+import json
+
+import numpy as np
+import pytest
+
+from py21cmsig import SignalResult
+
+
+# =========================================================
+# Synthetic scientific result
+# =========================================================
+
+@pytest.fixture
+def result_inputs():
+
+    frequencies = np.array([10., 20., 30.])
+
+    return {
+        "frequencies": frequencies,
+        "redshift": np.array([141., 70., 46.]),
+        "dTb": np.array([-0.020, -0.040, -0.030]),
+        "T_k": np.array([200., 100., 50.]),
+        "T_s": np.array([250., 150., 100.]),
+        "T_radio": np.array([387., 194., 129.]),
+        "x_e": np.full(3, 2e-4),
+        "x_HI": np.full(3, 0.9998),
+        "x_HII": np.full(3, 2e-4),
+        "x_c": np.array([3., 1., 0.5]),
+        "x_alpha": np.zeros(3),
+        "x_rad": np.full(3, 0.98),
+        "tau_21": np.full(3, 0.04),
+        "model_name": "Synthetic",
+        "metadata": {
+            "cosmology": {
+                "H0": 67.49,
+            },
+            "precision": "standard",
+        },
+    }
+
+
+@pytest.fixture
+def result(result_inputs):
+
+    return SignalResult(**result_inputs)
+
+
+# =========================================================
+# Basic behavior
+# =========================================================
+
+def test_result_construction(result):
+
+    assert result.size == 3
+
+    assert result.shape == (3,)
+
+    assert result.model_name == "Synthetic"
+
+
+def test_brightness_units(result):
+
+    np.testing.assert_allclose(
+        result.dTb_mK,
+        [-20., -40., -30.],
+    )
+
+    assert result.units["dTb"] == "K"
+
+    assert result.units["frequencies"] == "MHz"
+
+
+def test_summary(result):
+
+    summary = result.summary()
+
+    assert summary["minimum_dTb_mK"] == -40.
+
+    assert summary["frequency_at_minimum_MHz"] == 20.
+
+    assert summary["redshift_at_minimum"] == 70.
+
+    assert summary["T_k_at_minimum_K"] == 100.
+
+
+def test_repr(result):
+
+    text = repr(result)
+
+    assert "Synthetic" in text
+
+    assert "-40.000000" in text
+
+
+def test_optional_histories(result):
+
+    assert result.T_color is None
+
+    assert result.T_CMB is None
+
+    assert "T_color" not in result.units
+
+    assert "T_color" not in result.to_dict()
+
+
+# =========================================================
+# Immutability
+# =========================================================
+
+def test_immutable_attributes(result):
+
+    with pytest.raises(AttributeError):
+        result.dTb = np.zeros(3)
+
+
+def test_immutable_arrays(result):
+
+    with pytest.raises(ValueError):
+        result.dTb[0] = 0.
+
+
+def test_write_flag_cannot_be_enabled(result):
+
+    with pytest.raises(ValueError):
+        result.dTb.setflags(write=True)
+
+
+def test_input_array_independence(result_inputs):
+
+    original = result_inputs["dTb"]
+
+    result = SignalResult(**result_inputs)
+
+    original[:] = 0.
+
+    np.testing.assert_allclose(
+        result.dTb,
+        [-0.020, -0.040, -0.030],
+    )
+
+
+def test_immutable_metadata(result):
+
+    with pytest.raises(TypeError):
+        result.metadata["precision"] = "high"
+
+    with pytest.raises(TypeError):
+        result.metadata["cosmology"]["H0"] = 70.
+
+
+def test_metadata_independence(result_inputs):
+
+    result = SignalResult(**result_inputs)
+
+    result_inputs["metadata"]["cosmology"]["H0"] = 70.
+
+    assert result.metadata["cosmology"]["H0"] == 67.49
+
+
+def test_writable_dictionary_copy(result):
+
+    histories = result.to_dict(copy=True)
+
+    histories["dTb"][:] = 0.
+
+    assert np.all(histories["dTb"] == 0.)
+
+    assert result.dTb[0] == -0.020
+
+
+# =========================================================
+# Input validation
+# =========================================================
+
+def test_inconsistent_shape(result_inputs):
+
+    result_inputs["T_k"] = np.ones(4)
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    [np.nan, np.inf, -np.inf],
+)
+def test_nonfinite_history(
+    result_inputs,
+    invalid_value,
+):
+
+    result_inputs["T_s"][0] = invalid_value
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+def test_invalid_frequency(result_inputs):
+
+    result_inputs["frequencies"][0] = 0.
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+def test_empty_frequency(result_inputs):
+
+    result_inputs["frequencies"] = np.array([])
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+def test_invalid_metadata(result_inputs):
+
+    result_inputs["metadata"]["invalid"] = np.nan
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+def test_scalar_result(result_inputs):
+
+    for name, value in result_inputs.items():
+
+        if isinstance(value, np.ndarray):
+            result_inputs[name] = value[0]
+
+    result = SignalResult(**result_inputs)
+
+    assert result.shape == ()
+
+    assert result.size == 1
+
+    assert result.summary()["minimum_dTb_mK"] == -20.
+
+
+def test_multidimensional_result(result_inputs):
+
+    for name, value in result_inputs.items():
+
+        if isinstance(value, np.ndarray):
+            result_inputs[name] = np.tile(
+                value,
+                (2, 1),
+            )
+
+    result = SignalResult(**result_inputs)
+
+    assert result.shape == (2, 3)
+
+    assert result.size == 6
+
+    assert result.summary()["minimum_dTb_mK"] == -40.
+
+
+# =========================================================
+# Model-specific physical histories
+# =========================================================
+
+def test_extra_histories(result_inputs):
+
+    result_inputs["extra_histories"] = {
+        "T_DM": np.array([10., 5., 2.]),
+    }
+
+    result_inputs["extra_units"] = {
+        "T_DM": "K",
+    }
+
+    result = SignalResult(**result_inputs)
+
+    np.testing.assert_allclose(
+        result.extra_histories["T_DM"],
+        [10., 5., 2.],
+    )
+
+    assert result.units["T_DM"] == "K"
+
+    with pytest.raises(ValueError):
+        result.extra_histories["T_DM"][0] = 0.
+
+
+def test_extra_history_missing_units(result_inputs):
+
+    result_inputs["extra_histories"] = {
+        "T_DM": np.ones(3),
+    }
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+def test_extra_history_inconsistent_shape(result_inputs):
+
+    result_inputs["extra_histories"] = {
+        "T_DM": np.ones(4),
+    }
+
+    result_inputs["extra_units"] = {
+        "T_DM": "K",
+    }
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["dTb", "summary", "invalid-name"],
+)
+def test_extra_history_conflicting_name(
+    result_inputs,
+    name,
+):
+
+    result_inputs["extra_histories"] = {
+        name: np.ones(3),
+    }
+
+    result_inputs["extra_units"] = {
+        name: "K",
+    }
+
+    with pytest.raises(ValueError):
+        SignalResult(**result_inputs)
+
+
+# =========================================================
+# Scientific export
+# =========================================================
+
+def test_npz_export(result, tmp_path):
+
+    path = result.save(
+        tmp_path / "signal.npz"
+    )
+
+    assert path.exists()
+
+    with np.load(path, allow_pickle=False) as data:
+
+        np.testing.assert_array_equal(
+            data["dTb"],
+            result.dTb,
+        )
+
+        metadata = json.loads(
+            data["metadata_json"].item()
+        )
+
+        units = json.loads(
+            data["units_json"].item()
+        )
+
+        assert metadata["cosmology"]["H0"] == 67.49
+
+        assert units["dTb"] == "K"
+
+        assert data["model_name"].item() == "Synthetic"
+
+
+def test_extra_history_export(
+    result_inputs,
+    tmp_path,
+):
+
+    result_inputs["extra_histories"] = {
+        "T_DM": np.ones(3),
+    }
+
+    result_inputs["extra_units"] = {
+        "T_DM": "K",
+    }
+
+    result = SignalResult(**result_inputs)
+
+    path = result.save(
+        tmp_path / "extra.npz"
+    )
+
+    with np.load(path, allow_pickle=False) as data:
+
+        np.testing.assert_array_equal(
+            data["extra__T_DM"],
+            np.ones(3),
+        )
+
+        units = json.loads(
+            data["units_json"].item()
+        )
+
+        assert units["extra__T_DM"] == "K"
+
+
+def test_hdf5_export(result, tmp_path):
+
+    h5py = pytest.importorskip("h5py")
+
+    path = result.save(
+        tmp_path / "signal.h5"
+    )
+
+    with h5py.File(path, "r") as data:
+
+        np.testing.assert_array_equal(
+            data["dTb"][:],
+            result.dTb,
+        )
+
+        assert data["dTb"].attrs["units"] == "K"
+
+        assert data.attrs["model_name"] == "Synthetic"
+
+
+def test_protect_existing_export(result, tmp_path):
+
+    path = result.save(
+        tmp_path / "signal.npz"
+    )
+
+    with pytest.raises(FileExistsError):
+        result.save(path)
+
+    result.save(path, overwrite=True)
+
+
+def test_invalid_export_format(result, tmp_path):
+
+    with pytest.raises(ValueError):
+        result.save(
+            tmp_path / "signal.txt"
+        )
+
+
+# =========================================================
+# Plotting
+# =========================================================
+
+@pytest.mark.parametrize(
+    "method",
+    [
+        "plot",
+        "plot_temperatures",
+        "plot_couplings",
+        "plot_ionization",
+        "plot_optical_depth",
+    ],
+)
+def test_plotting(result, method):
+
+    matplotlib = pytest.importorskip("matplotlib")
+
+    matplotlib.use("Agg")
+
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots()
+
+    try:
+
+        returned_ax = getattr(result, method)(ax=ax)
+
+        assert returned_ax is ax
+
+        assert len(ax.lines) >= 1
+
+    finally:
+
+        plt.close(fig)
+
+
+def test_plotting_brightness_units(result):
+
+    matplotlib = pytest.importorskip("matplotlib")
+
+    matplotlib.use("Agg")
+
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots()
+
+    try:
+
+        result.plot(
+            ax=ax,
+            units="mK",
+        )
+
+        np.testing.assert_allclose(
+            ax.lines[0].get_ydata(),
+            result.dTb_mK,
+        )
+
+    finally:
+
+        plt.close(fig)
