@@ -108,3 +108,10 @@ from .models.base import BaseSignalModel
 __all__ += [
     "BaseSignalModel",
 ]
+
+
+from .models.lcdm import LambdaCDM
+
+__all__ += [
+    "LambdaCDM",
+]

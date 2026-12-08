@@ -1,0 +1,202 @@
+{
+    "package_version": "0.1.0.dev0",
+    "python_version": "3.12.16",
+    "platform": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "numpy_version": "2.5.5",
+    "scipy_version": "1.18.1",
+    "camb_version": "2.0.5",
+    "random_seed": 20261208,
+    "number_of_samples": 100,
+    "number_of_channels": 971,
+    "reference_sample_count": 20,
+    "fiducial_cosmology": {
+        "H0": 67.49,
+        "omega_m_h2": 0.143,
+        "omega_b_h2": 0.02237,
+        "N_eff": 3.044,
+        "Omega_k": 0.0,
+        "Y_He": 0.2454,
+        "T_CMB0": 2.725,
+        "A_s": 2.099e-09,
+        "n_s": 0.9649
+    },
+    "parameter_ranges": {
+        "H0": [
+            62.0,
+            75.0
+        ],
+        "omega_b_h2": [
+            0.02,
+            0.025
+        ],
+        "omega_m_h2": [
+            0.125,
+            0.16
+        ],
+        "N_eff": [
+            2.5,
+            3.5
+        ],
+        "Y_He": [
+            0.235,
+            0.255
+        ]
+    },
+    "numerical_tolerance_uK": 1.0,
+    "legacy_target_seconds_per_curve": 0.12,
+    "timing_results": {
+        "cached_control": {
+            "samples": 100,
+            "mean_ms": 1.8002198599606345,
+            "median_ms": 1.4907600000242383,
+            "std_ms": 1.761787314397697,
+            "min_ms": 1.244802999735839,
+            "max_ms": 18.609736999678717,
+            "p95_ms": 2.9574822002359724,
+            "spectra_per_second": 555.4877058304795,
+            "projected_10000_minutes": 0.30003664332677243,
+            "runtime_relative_to_legacy": 0.015001832166338621
+        },
+        "varied_frequencies": {
+            "samples": 100,
+            "mean_ms": 1.3069415700010723,
+            "median_ms": 1.2554695001654181,
+            "std_ms": 0.22844175744462092,
+            "min_ms": 1.0400310002296465,
+            "max_ms": 2.883776999624388,
+            "p95_ms": 1.704638000228442,
+            "spectra_per_second": 765.1451472303996,
+            "projected_10000_minutes": 0.2178235950001787,
+            "runtime_relative_to_legacy": 0.010891179750008936
+        },
+        "varied_H0": {
+            "samples": 100,
+            "mean_ms": 206.49676851999175,
+            "median_ms": 188.1839555001079,
+            "std_ms": 59.592294628883366,
+            "min_ms": 114.96345499972449,
+            "max_ms": 352.910859000076,
+            "p95_ms": 323.0341058503882,
+            "spectra_per_second": 4.842690794472099,
+            "projected_10000_minutes": 34.41612808666529,
+            "runtime_relative_to_legacy": 1.7208064043332645,
+            "experiment_wall_seconds": 20.650187620999986
+        },
+        "varied_cosmology_standard": {
+            "samples": 100,
+            "mean_ms": 289.18397765999543,
+            "median_ms": 277.39552449997973,
+            "std_ms": 110.1969850854868,
+            "min_ms": 109.42706800005908,
+            "max_ms": 521.0863369998151,
+            "p95_ms": 482.5579602499601,
+            "spectra_per_second": 3.4580062425717717,
+            "projected_10000_minutes": 48.19732960999924,
+            "runtime_relative_to_legacy": 2.409866480499962,
+            "experiment_wall_seconds": 28.918999922999774
+        },
+        "varied_cosmology_fast": {
+            "samples": 100,
+            "mean_ms": 163.72484047997204,
+            "median_ms": 135.60301649999928,
+            "std_ms": 78.33292339811496,
+            "min_ms": 75.89950999999928,
+            "max_ms": 470.83575099986774,
+            "p95_ms": 358.3477990002166,
+            "spectra_per_second": 6.107808668913175,
+            "projected_10000_minutes": 27.287473413328673,
+            "runtime_relative_to_legacy": 1.3643736706664338,
+            "experiment_wall_seconds": 16.372984966999866
+        },
+        "varied_cosmology_reference": {
+            "samples": 20,
+            "mean_ms": 729.4632541500505,
+            "median_ms": 751.0965450003368,
+            "std_ms": 81.82609799697161,
+            "min_ms": 431.11512399991625,
+            "max_ms": 806.8233110002438,
+            "p95_ms": 800.380661799818,
+            "spectra_per_second": 1.370870971650479,
+            "projected_10000_minutes": 121.57720902500841,
+            "runtime_relative_to_legacy": 6.078860451250422,
+            "experiment_wall_seconds": 14.589378821000082
+        }
+    },
+    "component_profiles": {
+        "standard": {
+            "model_construction": {
+                "mean_ms": 0.026708299992606044,
+                "median_ms": 0.023942000098031713,
+                "fraction_percent": 0.008987619317433448
+            },
+            "ionization_history": {
+                "mean_ms": 83.88073400001304,
+                "median_ms": 70.88858100019024,
+                "fraction_percent": 28.226734965075316
+            },
+            "thermal_history": {
+                "mean_ms": 211.6817804500215,
+                "median_ms": 165.0588190000235,
+                "fraction_percent": 71.23310954452413
+            },
+            "remaining_signal_evaluation": {
+                "mean_ms": 1.5784592500267536,
+                "median_ms": 1.5552070001376705,
+                "fraction_percent": 0.5311678710831238
+            },
+            "total": {
+                "mean_ms": 297.1676820000539,
+                "median_ms": 224.73353899999893,
+                "fraction_percent": 100.0
+            }
+        },
+        "fast": {
+            "model_construction": {
+                "mean_ms": 0.03186500002811954,
+                "median_ms": 0.024251999775515287,
+                "fraction_percent": 0.019218378706724853
+            },
+            "ionization_history": {
+                "mean_ms": 54.80089414991198,
+                "median_ms": 49.17986299983568,
+                "fraction_percent": 33.051446298784235
+            },
+            "thermal_history": {
+                "mean_ms": 109.24217574997783,
+                "median_ms": 89.30584249992535,
+                "fraction_percent": 65.88600352916944
+            },
+            "remaining_signal_evaluation": {
+                "mean_ms": 1.7298945000220556,
+                "median_ms": 1.4433430001190573,
+                "fraction_percent": 1.0433317933395985
+            },
+            "total": {
+                "mean_ms": 165.80482939994,
+                "median_ms": 138.52340599987656,
+                "fraction_percent": 100.0
+            }
+        }
+    },
+    "fast_standard_comparison": {
+        "maximum_difference_uK": 2.62514793961284,
+        "RMS_difference_uK": 0.10016027574919975
+    },
+    "reference_accuracy": {
+        "fast": {
+            "maximum_error_uK": 0.9370681484550947,
+            "RMS_error_uK": 0.08430784422327467,
+            "worst_sample_index": 2,
+            "curves_exceeding_tolerance": 0,
+            "passed": true
+        },
+        "standard": {
+            "maximum_error_uK": 0.12860451515609578,
+            "RMS_error_uK": 0.008450061407335039,
+            "worst_sample_index": 12,
+            "curves_exceeding_tolerance": 0,
+            "passed": true
+        }
+    },
+    "maximum_training_set_spread_mK": 20.6358386975457
+}
