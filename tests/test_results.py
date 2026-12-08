@@ -816,3 +816,482 @@ def test_plot_extra_history(
         ax.lines[0].get_ydata(),
         [10., 5., 2.],
     )
+
+
+# =========================================================
+# Scientific result recovery
+# =========================================================
+
+def assert_results_identical(original, recovered):
+
+    assert recovered.model_name == original.model_name
+
+    assert recovered.shape == original.shape
+
+    assert recovered.metadata == original.metadata
+
+    assert recovered.units == original.units
+
+    original_arrays = original.to_dict()
+
+    recovered_arrays = recovered.to_dict()
+
+    assert original_arrays.keys() == recovered_arrays.keys()
+
+    for name, values in original_arrays.items():
+
+        np.testing.assert_array_equal(
+            recovered_arrays[name],
+            values,
+        )
+
+        assert not recovered_arrays[name].flags.writeable
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [".npz", ".h5", ".hdf5"],
+)
+def test_result_roundtrip(
+    result,
+    tmp_path,
+    extension,
+):
+
+    if extension != ".npz":
+        pytest.importorskip("h5py")
+
+    filename = tmp_path / (
+        "result" + extension
+    )
+
+    result.save(filename)
+
+    recovered = SignalResult.load(filename)
+
+    assert_results_identical(
+        result,
+        recovered,
+    )
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [".npz", ".h5"],
+)
+def test_extra_history_roundtrip(
+    result_inputs,
+    tmp_path,
+    extension,
+):
+
+    if extension != ".npz":
+        pytest.importorskip("h5py")
+
+    result_inputs["extra_histories"] = {
+        "T_DM": np.array([10., 5., 2.]),
+        "heating_rate": np.array([0., 1e-20, 2e-20]),
+    }
+
+    result_inputs["extra_units"] = {
+        "T_DM": "K",
+        "heating_rate": "erg s^-1",
+    }
+
+    result = SignalResult(**result_inputs)
+
+    filename = tmp_path / (
+        "extras" + extension
+    )
+
+    result.save(filename)
+
+    recovered = SignalResult.load(filename)
+
+    assert_results_identical(
+        result,
+        recovered,
+    )
+
+    assert recovered.extra_units["T_DM"] == "K"
+
+    assert recovered.extra_units["heating_rate"] == (
+        "erg s^-1"
+    )
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [".npz", ".h5"],
+)
+@pytest.mark.parametrize(
+    "shape",
+    [(), (1, 3), (3, 1)],
+)
+def test_shaped_result_roundtrip(
+    result_inputs,
+    tmp_path,
+    extension,
+    shape,
+):
+
+    if extension != ".npz":
+        pytest.importorskip("h5py")
+
+    for name, value in result_inputs.items():
+
+        if isinstance(value, np.ndarray):
+
+            if shape == ():
+
+                result_inputs[name] = np.asarray(
+                    value[0]
+                )
+
+            else:
+
+                result_inputs[name] = value.reshape(
+                    shape
+                )
+
+    result = SignalResult(**result_inputs)
+
+    filename = tmp_path / (
+        "shaped" + extension
+    )
+
+    result.save(filename)
+
+    recovered = SignalResult.load(filename)
+
+    assert_results_identical(
+        result,
+        recovered,
+    )
+
+    assert recovered.shape == shape
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [".npz", ".h5"],
+)
+def test_optional_history_roundtrip(
+    result_inputs,
+    tmp_path,
+    extension,
+):
+
+    if extension != ".npz":
+        pytest.importorskip("h5py")
+
+    result_inputs["T_CMB"] = np.array(
+        [387., 194., 129.]
+    )
+
+    result_inputs["T_color"] = np.array(
+        [200., 100., 50.]
+    )
+
+    result_inputs["x_c_HH"] = np.array(
+        [2., 0.6, 0.3]
+    )
+
+    result_inputs["x_c_eH"] = np.array(
+        [0.8, 0.3, 0.15]
+    )
+
+    result_inputs["x_c_pH"] = np.array(
+        [0.2, 0.1, 0.05]
+    )
+
+    result = SignalResult(**result_inputs)
+
+    filename = tmp_path / (
+        "optional" + extension
+    )
+
+    result.save(filename)
+
+    recovered = SignalResult.load(filename)
+
+    assert_results_identical(
+        result,
+        recovered,
+    )
+
+
+def test_nested_metadata_roundtrip(
+    result_inputs,
+    tmp_path,
+):
+
+    result_inputs["metadata"] = {
+        "cosmology": {
+            "H0": 67.49,
+            "omega_b_h2": 0.02237,
+        },
+        "solver": {
+            "method": "Radau",
+            "tolerances": [1e-6, 1e-7],
+        },
+        "physical_assumptions": {
+            "astrophysical_heating": False,
+            "T_color": None,
+        },
+    }
+
+    result = SignalResult(**result_inputs)
+
+    filename = tmp_path / "metadata.npz"
+
+    result.save(filename)
+
+    recovered = SignalResult.load(filename)
+
+    assert_results_identical(
+        result,
+        recovered,
+    )
+
+    with pytest.raises(TypeError):
+
+        recovered.metadata["cosmology"]["H0"] = 70.
+
+
+def test_loaded_array_is_read_only(
+    result,
+    tmp_path,
+):
+
+    filename = tmp_path / "immutable.npz"
+
+    result.save(filename)
+
+    recovered = SignalResult.load(filename)
+
+    with pytest.raises(ValueError):
+        recovered.T_k[0] = 1000.
+
+    with pytest.raises(ValueError):
+        recovered.T_k.setflags(write=True)
+
+
+def test_missing_result_file(tmp_path):
+
+    with pytest.raises(FileNotFoundError):
+
+        SignalResult.load(
+            tmp_path / "missing.npz"
+        )
+
+
+def test_unsupported_load_format(tmp_path):
+
+    with pytest.raises(ValueError):
+
+        SignalResult.load(
+            tmp_path / "result.txt"
+        )
+
+
+# ---------------------------------------------------------
+# Malformed or incompatible result files
+# ---------------------------------------------------------
+
+@pytest.fixture
+def saved_result_arrays(result, tmp_path):
+
+    filename = tmp_path / "original.npz"
+
+    result.save(filename)
+
+    with np.load(
+        filename,
+        allow_pickle=False,
+    ) as archive:
+
+        return {
+            name: archive[name].copy()
+            for name in archive.files
+        }
+
+
+def test_unsupported_format_version(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    saved_result_arrays["format_version"] = (
+        np.array("999.0")
+    )
+
+    filename = tmp_path / "future_version.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="format version",
+    ):
+
+        SignalResult.load(filename)
+
+
+def test_missing_scientific_history(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    del saved_result_arrays["T_k"]
+
+    filename = tmp_path / "missing_history.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Missing scientific histories",
+    ):
+
+        SignalResult.load(filename)
+
+
+def test_missing_result_metadata(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    del saved_result_arrays["metadata_json"]
+
+    filename = tmp_path / "missing_metadata.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Missing result metadata",
+    ):
+
+        SignalResult.load(filename)
+
+
+def test_inconsistent_stored_units(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    units = json.loads(
+        saved_result_arrays["units_json"].item()
+    )
+
+    units["T_k"] = "mK"
+
+    saved_result_arrays["units_json"] = np.array(
+        json.dumps(units)
+    )
+
+    filename = tmp_path / "invalid_units.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="units",
+    ):
+
+        SignalResult.load(filename)
+
+
+def test_corrupted_history_shape(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    saved_result_arrays["T_k"] = np.ones(20)
+
+    filename = tmp_path / "invalid_shape.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(ValueError):
+
+        SignalResult.load(filename)
+
+
+def test_nonfinite_loaded_history(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    saved_result_arrays["T_k"][0] = np.nan
+
+    filename = tmp_path / "invalid_history.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(ValueError):
+
+        SignalResult.load(filename)
+
+
+def test_reject_pickled_arrays(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    saved_result_arrays["T_k"] = np.array(
+        [{"invalid": True}],
+        dtype=object,
+    )
+
+    filename = tmp_path / "pickled_array.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(ValueError):
+
+        SignalResult.load(filename)
+
+
+def test_unrecognized_history(
+    saved_result_arrays,
+    tmp_path,
+):
+
+    saved_result_arrays["unrecognized"] = np.ones(3)
+
+    filename = tmp_path / "unknown_history.npz"
+
+    np.savez_compressed(
+        filename,
+        **saved_result_arrays,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Unrecognized scientific history",
+    ):
+
+        SignalResult.load(filename)

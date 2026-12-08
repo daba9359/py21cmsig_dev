@@ -884,6 +884,299 @@ class SignalResult:
 
         return histories
 
+    @classmethod
+    def load(cls, filename):
+        """Recover a previously exported scientific result.
+
+        Parameters
+        ----------
+        filename : str or pathlib.Path
+            Path to a py21cmsig NPZ or HDF5 result file.
+
+        Returns
+        -------
+        SignalResult
+            Reconstructed scientific result containing
+            the original physical histories and metadata.
+
+        Notes
+        -----
+        Loading does not perform any cosmological calculations.
+
+        The existing SignalResult constructor validates the
+        recovered arrays and restores their read-only status.
+
+        Only explicitly supported file format versions are
+        accepted. Pickled NumPy objects are not permitted.
+        """
+
+        import json
+        from pathlib import Path
+
+        path = Path(filename)
+        suffix = path.suffix.lower()
+
+        if suffix not in {".npz", ".h5", ".hdf5"}:
+            raise ValueError(
+                f"Unsupported result file format: {suffix!r}."
+            )
+
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+        header_names = {
+            "format_version",
+            "model_name",
+            "metadata_json",
+            "units_json",
+        }
+
+        def read_text(value):
+            """Normalize stored scalar text."""
+
+            if isinstance(value, np.ndarray):
+
+                if value.ndim != 0:
+                    raise ValueError(
+                        "Expected scalar text metadata."
+                    )
+
+                value = value.item()
+
+            if isinstance(value, bytes):
+                value = value.decode("utf-8")
+
+            if not isinstance(value, str):
+                raise ValueError(
+                    "Expected text metadata."
+                )
+
+            return value
+
+        def read_header(container):
+
+            missing = header_names - set(container.keys())
+
+            if missing:
+                raise ValueError(
+                    f"Missing result metadata: {sorted(missing)}"
+                )
+
+            header = {
+                name: read_text(container[name])
+                for name in header_names
+            }
+
+            if header["format_version"] != "1.0":
+                raise ValueError(
+                    "Unsupported SignalResult format version: "
+                    f"{header['format_version']!r}."
+                )
+
+            return header
+
+        # -------------------------------------------------
+        # NumPy compressed archive
+        # -------------------------------------------------
+
+        if suffix == ".npz":
+
+            with np.load(
+                path,
+                allow_pickle=False,
+            ) as archive:
+
+                header = read_header(archive)
+
+                arrays = {
+                    name: archive[name].copy()
+                    for name in archive.files
+                    if name not in header_names
+                }
+
+            dataset_units = None
+
+        # -------------------------------------------------
+        # HDF5
+        # -------------------------------------------------
+
+        else:
+
+            try:
+                import h5py
+
+            except ImportError as exc:
+                raise ImportError(
+                    "HDF5 loading requires h5py. "
+                    "Install py21cmsig[storage]."
+                ) from exc
+
+            with h5py.File(path, "r") as archive:
+
+                header = read_header(archive.attrs)
+
+                arrays = {}
+                dataset_units = {}
+
+                for name, dataset in archive.items():
+
+                    if not isinstance(dataset, h5py.Dataset):
+                        raise ValueError(
+                            f"Unexpected HDF5 object: {name!r}."
+                        )
+
+                    arrays[name] = np.asarray(dataset[()])
+
+                    if "units" in dataset.attrs:
+                        dataset_units[name] = read_text(
+                            dataset.attrs["units"]
+                        )
+
+        # -------------------------------------------------
+        # Recover scientific metadata
+        # -------------------------------------------------
+
+        metadata = json.loads(
+            header["metadata_json"]
+        )
+
+        stored_units = json.loads(
+            header["units_json"]
+        )
+
+        if not isinstance(metadata, dict):
+            raise ValueError(
+                "Stored metadata must be a dictionary."
+            )
+
+        if not isinstance(stored_units, dict):
+            raise ValueError(
+                "Stored units must be a dictionary."
+            )
+
+        # Exported extra histories use the extra__ prefix
+        # in both array names and serialized unit names.
+        # Normalize the unit keys to their public scientific
+        # names before reconstructing the result.
+
+        normalized_units = {}
+
+        for name, unit in stored_units.items():
+
+            scientific_name = (
+                name[len("extra__"):]
+                if name.startswith("extra__")
+                else name
+            )
+
+            if scientific_name in normalized_units:
+                raise ValueError(
+                    f"Duplicate stored units for "
+                    f"{scientific_name!r}."
+                )
+
+            normalized_units[scientific_name] = unit
+
+        stored_units = normalized_units
+
+        required = {
+            "frequencies",
+            "redshift",
+            "dTb",
+            "T_k",
+            "T_s",
+            "T_radio",
+            "x_e",
+            "x_HI",
+            "x_HII",
+            "x_c",
+            "x_alpha",
+            "x_rad",
+            "tau_21",
+        }
+
+        optional = {
+            "T_CMB",
+            "T_color",
+            "x_c_HH",
+            "x_c_eH",
+            "x_c_pH",
+        }
+
+        missing = required - set(arrays)
+
+        if missing:
+            raise ValueError(
+                f"Missing scientific histories: {sorted(missing)}"
+            )
+
+        histories = {}
+        extras = {}
+        extra_units = {}
+
+        for name, values in arrays.items():
+
+            if name in required or name in optional:
+
+                histories[name] = values
+
+            elif name.startswith("extra__"):
+
+                extra_name = name[len("extra__"):]
+
+                extras[extra_name] = values
+
+                if extra_name not in stored_units:
+                    raise ValueError(
+                        f"Missing units for {extra_name!r}."
+                    )
+
+                extra_units[extra_name] = (
+                    stored_units[extra_name]
+                )
+
+            else:
+
+                raise ValueError(
+                    f"Unrecognized scientific history: {name!r}."
+                )
+
+        # -------------------------------------------------
+        # Reconstruct and validate the scientific result
+        # -------------------------------------------------
+
+        result = cls(
+            **histories,
+            model_name=header["model_name"],
+            metadata=metadata,
+            extra_histories=extras,
+            extra_units=extra_units,
+        )
+
+        if dict(result.units) != stored_units:
+            raise ValueError(
+                "Stored units do not match the expected "
+                "scientific result units."
+            )
+
+        if dataset_units is not None:
+
+            for name, unit in dataset_units.items():
+
+                scientific_name = (
+                    name[len("extra__"):]
+                    if name.startswith("extra__")
+                    else name
+                )
+
+                if result.units[scientific_name] != unit:
+                    raise ValueError(
+                        f"Inconsistent HDF5 units for {name!r}."
+                    )
+
+        return result
+
+
     def save(self, filename, overwrite=False):
         """Save numerical histories, units, and metadata.
 
