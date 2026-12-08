@@ -101,3 +101,10 @@ from .results import SignalResult
 __all__ += [
     "SignalResult",
 ]
+
+
+from .models.base import BaseSignalModel
+
+__all__ += [
+    "BaseSignalModel",
+]
