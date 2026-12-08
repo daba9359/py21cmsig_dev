@@ -462,8 +462,41 @@ class SignalResult:
         ylabel,
         title,
         ax=None,
+        *,
+        x_axis="frequency",
+        x_scale="linear",
+        y_scale="linear",
+        figsize=(9, 5),
+        quantities=None,
+        legend=True,
+        grid=True,
+        styles=None,
+        linthresh=1e-3,
     ):
-        """Plot selected histories without modifying data."""
+        """Plot selected physical histories.
+
+        Parameters
+        ----------
+        x_axis : {"frequency", "redshift"}
+            Horizontal observational coordinate.
+        x_scale : {"linear", "log"}
+            Horizontal axis scaling.
+        y_scale : {"linear", "log", "symlog"}
+            Vertical axis scaling.
+        quantities : str or sequence of str, optional
+            Physical histories to display.
+        styles : mapping, optional
+            Matplotlib keyword arguments for individual
+            histories, keyed by their scientific names.
+        linthresh : float
+            Linear-region threshold for symlog scaling,
+            expressed in the plotted vertical units.
+
+        Notes
+        -----
+        Nonpositive values are masked on logarithmic axes.
+        The underlying scientific data are never modified.
+        """
 
         if self.frequencies.ndim > 1:
             raise ValueError(
@@ -471,8 +504,142 @@ class SignalResult:
                 "one-dimensional frequency data."
             )
 
+        if x_axis not in {"frequency", "redshift"}:
+            raise ValueError(
+                "x_axis must be 'frequency' or 'redshift'."
+            )
+
+        if x_scale not in {"linear", "log"}:
+            raise ValueError(
+                "x_scale must be 'linear' or 'log'."
+            )
+
+        if y_scale not in {"linear", "log", "symlog"}:
+            raise ValueError(
+                "y_scale must be 'linear', 'log', or 'symlog'."
+            )
+
+        if y_scale == "symlog":
+            if not np.isfinite(linthresh) or linthresh <= 0:
+                raise ValueError(
+                    "linthresh must be finite and positive."
+                )
+
+        # Select physical histories.
+
+        if quantities is None:
+            quantities = [
+                name
+                for name, (_, values) in histories.items()
+                if values is not None
+            ]
+
+        elif isinstance(quantities, str):
+            quantities = [quantities]
+
+        else:
+            quantities = list(quantities)
+
+        if not quantities:
+            raise ValueError(
+                "At least one history must be selected."
+            )
+
+        if len(set(quantities)) != len(quantities):
+            raise ValueError(
+                "Duplicate history selections are not allowed."
+            )
+
+        for name in quantities:
+
+            if name not in histories:
+                raise ValueError(
+                    f"Unknown history {name!r}. "
+                    f"Available histories: {list(histories)}"
+                )
+
+            if histories[name][1] is None:
+                raise ValueError(
+                    f"History {name!r} is unavailable."
+                )
+
+        if styles is None:
+            styles = {}
+
+        unknown_styles = set(styles) - set(histories)
+
+        if unknown_styles:
+            raise ValueError(
+                f"Unknown style keys: {unknown_styles}"
+            )
+
+        # Select and sort the observational coordinate.
+
+        if x_axis == "frequency":
+
+            x = np.atleast_1d(self.frequencies)
+
+            xlabel = "Frequency [MHz]"
+
+        else:
+
+            x = np.atleast_1d(self.redshift)
+
+            xlabel = "Redshift"
+
+        order = np.argsort(x, kind="stable")
+
+        x = x[order]
+
+        # Prepare plotting data without altering the result.
+
+        prepared = []
+
+        for name in quantities:
+
+            label, values = histories[name]
+
+            y = np.atleast_1d(values)[order]
+
+            valid = np.ones(x.shape, dtype=bool)
+
+            if x_scale == "log":
+                valid &= x > 0
+
+            if y_scale == "log":
+                valid &= y > 0
+
+            if not np.any(valid):
+                continue
+
+            # Preserve gaps instead of connecting curves
+            # across invalid logarithmic data.
+
+            x_plot = np.ma.masked_where(
+                ~valid,
+                x,
+            )
+
+            y_plot = np.ma.masked_where(
+                ~valid,
+                y,
+            )
+
+            prepared.append(
+                (name, label, x_plot, y_plot)
+            )
+
+        if not prepared:
+            raise ValueError(
+                "No valid data remain for the requested "
+                "histories and axis scales."
+            )
+
+        # Matplotlib remains an optional dependency.
+
         try:
             import matplotlib.pyplot as plt
+
         except ImportError as exc:
             raise ImportError(
                 "Plotting requires matplotlib. "
@@ -480,121 +647,194 @@ class SignalResult:
             ) from exc
 
         if ax is None:
-            _, ax = plt.subplots(figsize=(9, 5))
+            _, ax = plt.subplots(figsize=figsize)
 
-        frequencies = np.atleast_1d(
-            self.frequencies
-        )
+        for name, label, x_plot, y_plot in prepared:
 
-        order = np.argsort(frequencies)
+            kwargs = {
+                "label": label,
+                "linewidth": 1.8,
+            }
 
-        for label, values in histories.items():
+            if self.size == 1:
+                kwargs["marker"] = "o"
 
-            if values is None:
-                continue
-
-            values = np.atleast_1d(values)
+            kwargs.update(styles.get(name, {}))
 
             ax.plot(
-                frequencies[order],
-                values[order],
-                label=label,
-                marker="o" if self.size == 1 else None,
+                x_plot,
+                y_plot,
+                **kwargs,
             )
 
-        ax.set_xlabel("Frequency [MHz]")
+        ax.set_xlabel(xlabel)
+
         ax.set_ylabel(ylabel)
 
         ax.set_title(
             f"{self.model_name}: {title}"
         )
 
-        ax.grid(alpha=0.25)
-        ax.legend()
+        ax.set_xscale(x_scale)
+
+        if y_scale == "symlog":
+
+            ax.set_yscale(
+                y_scale,
+                linthresh=linthresh,
+            )
+
+        else:
+
+            ax.set_yscale(y_scale)
+
+        ax.grid(
+            grid,
+            which="major",
+        )
+
+        if legend:
+            ax.legend()
+
+        elif ax.get_legend() is not None:
+            ax.get_legend().remove()
 
         return ax
 
-    def plot(self, ax=None, units="mK"):
+    def plot(self, ax=None, units="mK", **kwargs):
         """Plot the global differential brightness signal."""
 
         if units == "mK":
+
             values = self.dTb_mK
+
         elif units == "K":
+
             values = self.dTb
+
         else:
+
             raise ValueError(
                 "Brightness units must be 'K' or 'mK'."
             )
 
+        kwargs.setdefault("y_scale", "linear")
+
         return self._plot_histories(
             {
-                r"$\delta T_b$": values,
+                "dTb": (r"$\delta T_b$", values),
             },
             ylabel=f"Brightness temperature [{units}]",
             title="Global 21-cm signal",
             ax=ax,
+            **kwargs,
         )
 
-    def plot_temperatures(self, ax=None):
+    def plot_temperatures(self, ax=None, **kwargs):
         """Plot available thermal histories."""
+
+        kwargs.setdefault("y_scale", "log")
 
         return self._plot_histories(
             {
-                r"$T_k$": self.T_k,
-                r"$T_s$": self.T_s,
-                r"$T_{\mathrm{radio}}$": self.T_radio,
-                r"$T_{\mathrm{CMB}}$": self.T_CMB,
-                r"$T_{\mathrm{color}}$": self.T_color,
+                "T_k": (r"$T_k$", self.T_k),
+                "T_s": (r"$T_s$", self.T_s),
+                "T_radio": (
+                    r"$T_{\mathrm{radio}}$",
+                    self.T_radio,
+                ),
+                "T_CMB": (
+                    r"$T_{\mathrm{CMB}}$",
+                    self.T_CMB,
+                ),
+                "T_color": (
+                    r"$T_{\mathrm{color}}$",
+                    self.T_color,
+                ),
             },
             ylabel="Temperature [K]",
             title="Thermal histories",
             ax=ax,
+            **kwargs,
         )
 
-    def plot_couplings(self, ax=None):
+    def plot_couplings(self, ax=None, **kwargs):
         """Plot available spin coupling coefficients."""
+
+        kwargs.setdefault("y_scale", "log")
 
         return self._plot_histories(
             {
-                r"$x_c$": self.x_c,
-                r"$x_\alpha$": self.x_alpha,
-                r"$x_{\mathrm{rad}}$": self.x_rad,
-                r"$x_c^{\mathrm{HH}}$": self.x_c_HH,
-                r"$x_c^{\mathrm{eH}}$": self.x_c_eH,
-                r"$x_c^{\mathrm{pH}}$": self.x_c_pH,
+                "x_c": (r"$x_c$", self.x_c),
+                "x_alpha": (
+                    r"$x_\alpha$",
+                    self.x_alpha,
+                ),
+                "x_rad": (
+                    r"$x_{\mathrm{rad}}$",
+                    self.x_rad,
+                ),
+                "x_c_HH": (
+                    r"$x_c^{\mathrm{HH}}$",
+                    self.x_c_HH,
+                ),
+                "x_c_eH": (
+                    r"$x_c^{\mathrm{eH}}$",
+                    self.x_c_eH,
+                ),
+                "x_c_pH": (
+                    r"$x_c^{\mathrm{pH}}$",
+                    self.x_c_pH,
+                ),
             },
             ylabel="Coupling coefficient",
             title="Spin coupling",
             ax=ax,
+            **kwargs,
         )
 
-    def plot_ionization(self, ax=None):
+    def plot_ionization(self, ax=None, **kwargs):
         """Plot ionization histories."""
+
+        kwargs.setdefault("y_scale", "log")
 
         return self._plot_histories(
             {
-                r"$x_e$": self.x_e,
-                r"$x_{\mathrm{HI}}$": self.x_HI,
-                r"$x_{\mathrm{HII}}$": self.x_HII,
+                "x_e": (r"$x_e$", self.x_e),
+                "x_HI": (
+                    r"$x_{\mathrm{HI}}$",
+                    self.x_HI,
+                ),
+                "x_HII": (
+                    r"$x_{\mathrm{HII}}$",
+                    self.x_HII,
+                ),
             },
             ylabel="Abundance",
             title="Ionization histories",
             ax=ax,
+            **kwargs,
         )
 
-    def plot_optical_depth(self, ax=None):
+    def plot_optical_depth(self, ax=None, **kwargs):
         """Plot the 21-cm optical depth."""
+
+        kwargs.setdefault("y_scale", "linear")
 
         return self._plot_histories(
             {
-                r"$\tau_{21}$": self.tau_21,
+                "tau_21": (
+                    r"$\tau_{21}$",
+                    self.tau_21,
+                ),
             },
             ylabel="Optical depth",
             title="21-cm optical depth",
             ax=ax,
+            **kwargs,
         )
 
-    def plot_extra(self, name, ax=None):
+    def plot_extra(self, name, ax=None, **kwargs):
         """Plot a model-specific physical history."""
 
         if name not in self.extra_histories:
@@ -604,11 +844,15 @@ class SignalResult:
 
         return self._plot_histories(
             {
-                name: self.extra_histories[name],
+                name: (
+                    name,
+                    self.extra_histories[name],
+                ),
             },
             ylabel=self.extra_units[name],
             title=name,
             ax=ax,
+            **kwargs,
         )
 
 

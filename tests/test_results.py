@@ -497,3 +497,322 @@ def test_plotting_brightness_units(result):
     finally:
 
         plt.close(fig)
+
+
+# =========================================================
+# Extended scientific plotting interface
+# =========================================================
+
+@pytest.fixture
+def plotting_axes():
+
+    matplotlib = pytest.importorskip("matplotlib")
+
+    matplotlib.use("Agg")
+
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots()
+
+    yield ax
+
+    plt.close(fig)
+
+
+@pytest.mark.parametrize(
+    "method, expected_scale",
+    [
+        ("plot", "linear"),
+        ("plot_temperatures", "log"),
+        ("plot_couplings", "log"),
+        ("plot_ionization", "log"),
+        ("plot_optical_depth", "linear"),
+    ],
+)
+def test_default_plot_scales(
+    result,
+    plotting_axes,
+    method,
+    expected_scale,
+):
+
+    ax = getattr(result, method)(
+        ax=plotting_axes,
+    )
+
+    assert ax.get_yscale() == expected_scale
+
+
+def test_redshift_plot(result, plotting_axes):
+
+    ax = result.plot(
+        ax=plotting_axes,
+        x_axis="redshift",
+    )
+
+    order = np.argsort(result.redshift)
+
+    np.testing.assert_array_equal(
+        ax.lines[0].get_xdata(),
+        result.redshift[order],
+    )
+
+    np.testing.assert_array_equal(
+        ax.lines[0].get_ydata(),
+        result.dTb_mK[order],
+    )
+
+    assert ax.get_xlabel() == "Redshift"
+
+
+def test_logarithmic_horizontal_axis(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot_temperatures(
+        ax=plotting_axes,
+        x_axis="redshift",
+        x_scale="log",
+    )
+
+    assert ax.get_xscale() == "log"
+
+
+def test_symmetric_logarithmic_brightness(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot(
+        ax=plotting_axes,
+        y_scale="symlog",
+        linthresh=0.1,
+    )
+
+    assert ax.get_yscale() == "symlog"
+
+
+def test_select_individual_history(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot_temperatures(
+        ax=plotting_axes,
+        quantities="T_k",
+    )
+
+    assert len(ax.lines) == 1
+
+    np.testing.assert_array_equal(
+        ax.lines[0].get_ydata(),
+        result.T_k,
+    )
+
+
+def test_select_multiple_histories(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot_temperatures(
+        ax=plotting_axes,
+        quantities=["T_k", "T_s"],
+    )
+
+    assert len(ax.lines) == 2
+
+
+def test_zero_coupling_omitted_on_log_scale(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot_couplings(
+        ax=plotting_axes,
+    )
+
+    labels = [
+        line.get_label()
+        for line in ax.lines
+    ]
+
+    assert r"$x_\alpha$" not in labels
+
+    assert np.all(result.x_alpha == 0.)
+
+
+def test_zero_coupling_retained_on_linear_scale(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot_couplings(
+        ax=plotting_axes,
+        y_scale="linear",
+        quantities="x_alpha",
+    )
+
+    assert len(ax.lines) == 1
+
+    np.testing.assert_array_equal(
+        ax.lines[0].get_ydata(),
+        np.zeros(3),
+    )
+
+
+def test_partial_zero_masking(
+    result_inputs,
+    plotting_axes,
+):
+
+    result_inputs["x_alpha"] = np.array(
+        [0., 0.5, 1.]
+    )
+
+    result = SignalResult(**result_inputs)
+
+    ax = result.plot_couplings(
+        ax=plotting_axes,
+        quantities="x_alpha",
+        y_scale="log",
+    )
+
+    plotted = ax.lines[0].get_ydata()
+
+    np.testing.assert_array_equal(
+        np.ma.getmaskarray(plotted),
+        [True, False, False],
+    )
+
+    np.testing.assert_array_equal(
+        result.x_alpha,
+        [0., 0.5, 1.],
+    )
+
+
+def test_plot_does_not_modify_result(
+    result,
+    plotting_axes,
+):
+
+    before = result.to_dict(copy=True)
+
+    result.plot_couplings(
+        ax=plotting_axes,
+        x_axis="redshift",
+    )
+
+    for name, original in before.items():
+
+        np.testing.assert_array_equal(
+            result.to_dict()[name],
+            original,
+        )
+
+
+def test_custom_plot_style(result, plotting_axes):
+
+    ax = result.plot_temperatures(
+        ax=plotting_axes,
+        quantities="T_k",
+        styles={
+            "T_k": {
+                "color": "red",
+                "linestyle": "--",
+                "linewidth": 3.,
+            },
+        },
+    )
+
+    line = ax.lines[0]
+
+    assert line.get_color() == "red"
+
+    assert line.get_linestyle() == "--"
+
+    assert line.get_linewidth() == 3.
+
+
+def test_disable_plot_legend(
+    result,
+    plotting_axes,
+):
+
+    ax = result.plot(
+        ax=plotting_axes,
+        legend=False,
+    )
+
+    assert ax.get_legend() is None
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"x_axis": "invalid"},
+        {"x_scale": "invalid"},
+        {"y_scale": "invalid"},
+        {"quantities": "invalid"},
+        {"quantities": "T_color"},
+        {"quantities": []},
+        {"quantities": ["T_k", "T_k"]},
+        {"styles": {"invalid": {}}},
+        {"y_scale": "symlog", "linthresh": 0.},
+    ],
+)
+def test_invalid_plot_configuration(
+    result,
+    plotting_axes,
+    kwargs,
+):
+
+    with pytest.raises(ValueError):
+
+        result.plot_temperatures(
+            ax=plotting_axes,
+            **kwargs,
+        )
+
+
+def test_no_positive_logarithmic_data(
+    result,
+    plotting_axes,
+):
+
+    with pytest.raises(ValueError):
+
+        result.plot(
+            ax=plotting_axes,
+            y_scale="log",
+        )
+
+
+def test_plot_extra_history(
+    result_inputs,
+    plotting_axes,
+):
+
+    result_inputs["extra_histories"] = {
+        "T_DM": np.array([10., 5., 2.]),
+    }
+
+    result_inputs["extra_units"] = {
+        "T_DM": "K",
+    }
+
+    result = SignalResult(**result_inputs)
+
+    ax = result.plot_extra(
+        "T_DM",
+        ax=plotting_axes,
+        y_scale="log",
+    )
+
+    assert ax.get_yscale() == "log"
+
+    np.testing.assert_array_equal(
+        ax.lines[0].get_ydata(),
+        [10., 5., 2.],
+    )
